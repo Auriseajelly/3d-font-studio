@@ -8,7 +8,9 @@ const viewport = $('viewport');
 const scene = new THREE.Scene();
 const bgColor = new THREE.Color($('bgColor').value);
 scene.background = bgColor;
-const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
+let camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
+const perspectiveCamera = camera;
+const isometricCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
 camera.position.set(0, 2.4, 7);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -42,10 +44,19 @@ let activeTab = 'all';
 let currentText = $('textInput').value;
 let modelColor = new THREE.Color($('modelColor').value);
 let cameraDistance = 7;
+let cameraMode = 'threequarter';
+const ISOMETRIC_DISTANCE_SCALE = 1.5;
 
 function resize() {
   const w = Math.max(1, viewport.clientWidth), h = Math.max(1, viewport.clientHeight);
-  camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+  if (camera.isOrthographicCamera) {
+    const halfHeight = cameraDistance * ISOMETRIC_DISTANCE_SCALE * Math.tan(THREE.MathUtils.degToRad(perspectiveCamera.fov / 2));
+    camera.left = -halfHeight * (w / h); camera.right = halfHeight * (w / h);
+    camera.top = halfHeight; camera.bottom = -halfHeight;
+  } else {
+    camera.aspect = w / h;
+  }
+  camera.updateProjectionMatrix(); renderer.setSize(w, h);
 }
 new ResizeObserver(resize).observe(viewport); resize();
 
@@ -257,19 +268,25 @@ $('modelColor').addEventListener('input', () => { modelColor.set($('modelColor')
 $('lightIntensity').addEventListener('input', () => { keyLight.intensity = Number($('lightIntensity').value); $('lightVal').textContent = keyLight.intensity.toFixed(1); });
 $('ambientIntensity').addEventListener('input', () => { ambient.intensity = Number($('ambientIntensity').value); $('ambientVal').textContent = ambient.intensity.toFixed(1); });
 $('lightDirection').addEventListener('input', () => { const deg = Number($('lightDirection').value); const rad = THREE.MathUtils.degToRad(deg); keyLight.position.set(Math.cos(rad)*6, 6, Math.sin(rad)*6); $('lightDirVal').textContent = `${deg}°`; });
-$('cameraZoom').addEventListener('input', () => { cameraDistance = Number($('cameraZoom').value); $('zoomVal').textContent = cameraDistance.toFixed(1); setCamera('threequarter', false); });
+$('cameraZoom').addEventListener('input', () => { cameraDistance = Number($('cameraZoom').value); $('zoomVal').textContent = cameraDistance.toFixed(1); setCamera(cameraMode, false); });
 function setCamera(mode, updateSlider = true) {
   const d = cameraDistance;
-  const positions = { front:[0,0,d], threequarter:[d*.55,d*.34,d*.78], side:[d,0,0], top:[0,d,0.001] };
+  const isoDistance = d * ISOMETRIC_DISTANCE_SCALE / Math.sqrt(3);
+  const positions = { front:[0,0,d], threequarter:[d*.55,d*.34,d*.78], isometric:[isoDistance,isoDistance,isoDistance], side:[d,0,0], top:[0,d,0.001] };
   const p = positions[mode] || positions.front;
+  cameraMode = positions[mode] ? mode : 'front';
+  camera = mode === 'isometric' ? isometricCamera : perspectiveCamera;
+  controls.object = camera;
   camera.position.set(...p); camera.up.set(0,1,0); camera.lookAt(0,0,0); controls.target.set(0,0,0); controls.update();
+  resize();
+  $('projectionLabel').textContent = mode === 'isometric' ? 'ORTHOGRAPHIC' : 'PERSPECTIVE';
   document.querySelectorAll('.camera-preset').forEach(b => b.classList.toggle('active', b.dataset.camera === mode));
   document.querySelectorAll('.icon-button').forEach(b => b.classList.remove('active'));
-  const map = { front:'frontBtn', side:'sideBtn', top:'topBtn' }; if (map[mode]) $(map[mode]).classList.add('active');
+  const map = { front:'frontBtn', isometric:'isoBtn', side:'sideBtn', top:'topBtn' }; if (map[mode]) $(map[mode]).classList.add('active');
   if (updateSlider) $('cameraZoom').value = d;
 }
 document.querySelectorAll('.camera-preset').forEach(btn => btn.addEventListener('click', () => setCamera(btn.dataset.camera)));
-$('frontBtn').addEventListener('click', () => setCamera('front')); $('sideBtn').addEventListener('click', () => setCamera('side')); $('topBtn').addEventListener('click', () => setCamera('top'));
+$('frontBtn').addEventListener('click', () => setCamera('front')); $('isoBtn').addEventListener('click', () => setCamera('isometric')); $('sideBtn').addEventListener('click', () => setCamera('side')); $('topBtn').addEventListener('click', () => setCamera('top'));
 $('orbitBtn').addEventListener('click', () => { $('orbitBtn').classList.add('active'); controls.enabled = true; });
 $('gridBtn').addEventListener('click', () => { grid.visible = !grid.visible; $('gridBtn').classList.toggle('active', grid.visible); });
 $('resetViewBtn').addEventListener('click', () => { composition.rotation.set(0,0,0); composition.scale.setScalar(1); ['rotX','rotY','rotZ'].forEach(id => $(id).value = 0); ['rotXVal','rotYVal','rotZVal'].forEach(id => $(id).textContent = '0°'); $('groupScale').value = 1; $('scaleVal').textContent = '1.00×'; cameraDistance = 7; $('cameraZoom').value = 7; $('zoomVal').textContent = '7.0'; setCamera('threequarter'); });

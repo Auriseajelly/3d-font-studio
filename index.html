@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Font Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">3D</span><span>FONT<span class="brand-light">STUDIO</span></span></a>
+      <div class="topbar-center"><span class="status-dot"></span> LOCAL WORKSPACE <span class="topbar-divider">/</span> <span id="fontStatus">NO FONT LOADED</span></div>
+      <div class="topbar-actions"><button class="button button-quiet" id="resetViewBtn">Reset view</button><button class="button button-primary" id="exportTopBtn">Export design <span>↗</span></button></div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="side-heading"><span class="eyebrow">YOUR TYPEFACE</span><span class="step-number">01</span></div>
+        <section class="panel-section upload-section">
+          <div class="section-title-row"><h2>Import letters</h2><span class="tiny-count" id="glyphCount">0 / 0</span></div>
+          <p class="muted small">Upload your individual 3D letter models. Multiple OBJ files are supported.</p>
+          <label class="upload-zone" for="folderInput">
+            <span class="upload-icon">＋</span><strong>Import your font folder</strong><span>Select the folder containing all your OBJ letters</span><small>Reads Afont.obj → A · 0font.obj → 0 · symbol names too</small>
+          </label>
+          <input id="folderInput" type="file" accept=".obj" webkitdirectory directory multiple hidden />
+          <div class="upload-actions"><button class="button button-secondary" id="objBrowseBtn" type="button">Choose OBJ files instead</button><input id="objInput" type="file" accept=".obj, text/plain" multiple hidden /></div>
+          <div class="file-hint"><span class="hint-icon">i</span><span>Your existing names are supported: <code>Afont.obj</code>–<code>Zfont.obj</code>, <code>afont.obj</code>–<code>zfont.obj</code>, <code>0font.obj</code>–<code>9font.obj</code>, plus your symbol filenames.</span></div>
+          <div class="library-head"><span>CHARACTER LIBRARY</span><button id="clearLibraryBtn" class="text-button">Clear all</button></div>
+          <div class="library-tabs" role="tablist"><button class="library-tab active" data-tab="all">All <b id="allCount">0</b></button><button class="library-tab" data-tab="letters">ABC</button><button class="library-tab" data-tab="numbers">123</button><button class="library-tab" data-tab="symbols">#@&</button></div>
+          <div class="glyph-grid" id="glyphGrid"><div class="empty-library">Your imported characters will appear here.</div></div>
+        </section>
+        <div class="sidebar-bottom"><span class="live-indicator"></span> Models stay in this browser session</div>
+      </aside>
+
+      <section class="main-area">
+        <div class="canvas-toolbar">
+          <div><span class="eyebrow">LIVE PREVIEW</span><div class="canvas-title">Your 3D typeface <span class="preview-tag">3D VIEW</span></div></div>
+          <div class="view-tools"><button class="icon-button active" id="orbitBtn" title="Orbit camera">◉</button><button class="icon-button" id="frontBtn" title="Front view">▣</button><button class="icon-button" id="sideBtn" title="Side view">◧</button><button class="icon-button" id="topBtn" title="Top view">▤</button><span class="tool-separator"></span><button class="icon-button" id="gridBtn" title="Toggle grid">⌗</button></div>
+        </div>
+        <div class="viewport-wrap" id="dropTarget">
+          <div id="viewport"></div>
+          <div class="viewport-corner top-left"><span class="corner-label">PERSPECTIVE</span><span class="corner-coords">X <b id="camX">0</b> · Y <b id="camY">0</b> · Z <b id="camZ">0</b></span></div>
+          <div class="viewport-corner bottom-left"><span class="keycap">DRAG</span> ORBIT <span class="keycap">SCROLL</span> ZOOM</div>
+          <div class="viewport-corner bottom-right"><span class="render-dot"></span> REALTIME PREVIEW</div>
+          <div class="viewport-empty" id="emptyState"><div class="empty-cube">▧</div><h3>Your type starts here.</h3><p>Import your OBJ characters, then type something below.</p><button class="button button-primary" id="emptyUploadBtn">＋ Import your first letter</button></div>
+        </div>
+        <div class="type-entry">
+          <div class="type-label"><span class="eyebrow">02 / TYPE SOMETHING</span><span class="muted small">Characters without an uploaded model are skipped.</span></div>
+          <textarea id="textInput" rows="2" spellcheck="false" placeholder="Type your 3D font here...">HELLO WORLD</textarea>
+          <div class="type-footer"><span><b id="charReadout">11</b> CHARACTERS</span><div class="type-controls"><label>Spacing <input id="spacing" type="range" min="-0.2" max="1.5" step="0.05" value="0.18"><output id="spacingValue">0.18</output></label><label>Line gap <input id="lineGap" type="range" min="0.8" max="3" step="0.1" value="1.4"><output id="lineGapValue">1.4</output></label></div></div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="side-heading"><span class="eyebrow">DESIGN CONTROLS</span><span class="step-number">03</span></div>
+        <section class="control-section"><h2>Transform</h2><p class="muted small">Adjust the whole composition.</p>
+          <div class="control-label"><span>Rotation X</span><output id="rotXVal">0°</output></div><input class="full-range" id="rotX" type="range" min="-180" max="180" value="0">
+          <div class="control-label"><span>Rotation Y</span><output id="rotYVal">0°</output></div><input class="full-range" id="rotY" type="range" min="-180" max="180" value="0">
+          <div class="control-label"><span>Rotation Z</span><output id="rotZVal">0°</output></div><input class="full-range" id="rotZ" type="range" min="-180" max="180" value="0">
+          <div class="control-label"><span>Scale</span><output id="scaleVal">1.00×</output></div><input class="full-range" id="groupScale" type="range" min="0.2" max="2.5" step="0.05" value="1">
+        </section>
+        <section class="control-section"><h2>Appearance</h2>
+          <div class="control-label"><span>Background</span><span class="color-value" id="bgHex">#17131D</span></div>
+          <div class="color-row"><input type="color" id="bgColor" value="#17131d"><div class="swatches"><button class="swatch" data-color="#17131D" style="--swatch:#17131D" title="Studio dark"></button><button class="swatch" data-color="#292331" style="--swatch:#292331" title="Deep plum"></button><button class="swatch" data-color="#09080D" style="--swatch:#09080D" title="Near black"></button><button class="swatch" data-color="#493044" style="--swatch:#493044" title="Muted mauve"></button><button class="swatch" data-color="#F08BCB" style="--swatch:#F08BCB" title="Pink"></button></div></div>
+          <div class="control-label"><span>Model colour</span><span class="color-value" id="modelHex">#F3EAF2</span></div><input type="color" id="modelColor" class="wide-color" value="#f3eaf2">
+        </section>
+        <section class="control-section"><h2>Lighting</h2>
+          <div class="control-label"><span>Light intensity</span><output id="lightVal">2.0</output></div><input class="full-range" id="lightIntensity" type="range" min="0" max="5" step="0.1" value="2">
+          <div class="control-label"><span>Light direction</span><output id="lightDirVal">45°</output></div><input class="full-range" id="lightDirection" type="range" min="0" max="360" value="45">
+          <div class="control-label"><span>Ambient light</span><output id="ambientVal">1.0</output></div><input class="full-range" id="ambientIntensity" type="range" min="0" max="3" step="0.1" value="1">
+        </section>
+        <section class="control-section camera-section"><div class="section-title-row"><h2>Camera</h2><span class="camera-live">● LIVE</span></div>
+          <div class="camera-presets"><button data-camera="front" class="camera-preset active">Front</button><button data-camera="threequarter" class="camera-preset">3/4</button><button data-camera="side" class="camera-preset">Side</button><button data-camera="top" class="camera-preset">Top</button></div>
+          <div class="control-label"><span>Perspective / zoom</span><output id="zoomVal">7.0</output></div><input class="full-range" id="cameraZoom" type="range" min="3" max="18" step="0.5" value="7">
+        </section>
+        <section class="export-section"><div class="export-title"><div><span class="eyebrow">04 / OUTPUT</span><h2>Export your design</h2></div><span class="export-icon">↗</span></div><p class="muted small">Take your 3D typography into your next design.</p><div class="export-buttons"><button class="button button-primary" id="pngBtn">↓ Export PNG</button><button class="button button-secondary" id="svgBtn">◇ Export SVG</button></div><label class="transparent-check"><input type="checkbox" id="transparentBg"> Transparent PNG background</label><p class="export-note">SVG exports a vector projection of the current view. PNG exports the rendered 3D scene.</p></section>
+      </aside>
+    </main>
+    <footer class="footer"><span>3D FONT STUDIO <span class="muted">· EXPERIMENT / BUILD / EXPORT</span></span><span>MADE FOR YOUR CUSTOM TYPEFACE</span></footer>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
